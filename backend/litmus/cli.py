@@ -2,7 +2,9 @@
 
 import argparse
 import asyncio
+import sys
 import time
+from pathlib import Path
 
 import litmus.config  # noqa: F401  (loads .env)
 
@@ -113,6 +115,8 @@ def main() -> None:
     run.add_argument("--waves", type=int, default=3)
     run.add_argument("--goal")
     run.add_argument("--fresh", action="store_true", help="offset seeds so every run trains live (no cache)")
+    benchmark = commands.add_parser("benchmark", help="run every benchmark claim and score verdicts against published evidence")
+    benchmark.add_argument("--out", type=Path, default=Path("benchmark-report.json"))
     args = parser.parse_args()
 
     if args.command == "serve":
@@ -134,3 +138,7 @@ def main() -> None:
         print(replay.record(args.session_id))
     elif args.command == "library":
         asyncio.run(_library(args.refresh))
+    elif args.command == "benchmark":
+        from litmus import benchmark
+
+        sys.exit(0 if asyncio.run(benchmark.main(args.out)) else 1)

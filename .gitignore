@@ -26,3 +26,4 @@ dist/
 .DS_Store
 .idea/
 .vscode/
+backend/benchmark-report.json

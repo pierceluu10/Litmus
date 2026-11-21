@@ -85,6 +85,21 @@ cd backend && uv run pytest     # engine, API contract, grader (CPU only)
 cd frontend && npm test         # reducer, layout, simulator, grader port
 ```
 
+### Claim benchmark
+
+`backend/benchmark/claims.json` holds 40 claims from the papers behind airbench94's tricks, each labeled with the
+verdict published evidence implies at ~10 epochs (and whether that evidence was measured on airbench94 itself). The
+benchmark runs each claim through the real agent path (Litmus drafts the experiment, Modal trains it, the grader
+decides) and scores how often Litmus reaches the published verdict on the claim's own knob.
+
+```bash
+cd backend && uv run litmus benchmark   # needs OPENAI_API_KEY and Modal; writes benchmark-report.json
+```
+
+GitHub Actions runs it on PRs that touch prompts, the agent, the grader or the trainer, and on demand
+(`.github/workflows/benchmark.yml`). It needs repo secrets `OPENAI_API_KEY`, `MODAL_TOKEN_ID`, `MODAL_TOKEN_SECRET`
+and the repo variable `OPENAI_MODEL`.
+
 ## Project structure
 
 ```

@@ -1,0 +1,402 @@
+[
+ {
+  "id": "tta_multicrop",
+  "paper": "Jordan 2024, 94% on CIFAR-10 in 3.29 Seconds (airbench)",
+  "text": "Multi-crop test-time augmentation (mirror plus translated views) improves accuracy.",
+  "note": null,
+  "knob": "tta_level",
+  "expected": "confirmed",
+  "evidence": "airbench Table 4: 93.25% without TTA vs 94.01% with, n=10,000 at airbench94's 10 epochs.",
+  "direct": true
+ },
+ {
+  "id": "tta_without",
+  "paper": "Jordan 2024, 94% on CIFAR-10 in 3.29 Seconds (airbench)",
+  "text": "Without any test-time augmentation airbench94 only reaches about 93.2%.",
+  "note": null,
+  "knob": "tta_level",
+  "expected": "confirmed",
+  "evidence": "airbench Sec 2 and Table 4: 93.25% without TTA vs 94.01% with.",
+  "direct": true
+ },
+ {
+  "id": "tta_widths",
+  "paper": "Jordan 2024, 94% on CIFAR-10 in 3.29 Seconds (airbench)",
+  "text": "Test-time augmentation adds about three quarters of a point at every network width.",
+  "note": "Does it hold for the 1x network we run?",
+  "knob": "tta_level",
+  "expected": "confirmed",
+  "evidence": "airbench Table 4: +0.76 (1x), +0.79 (2x), +0.65 (1.5x width).",
+  "direct": true
+ },
+ {
+  "id": "tta_page_largest",
+  "paper": "Page 2019, How to Train Your ResNet 8: Bag of Tricks",
+  "text": "Horizontal-flip test-time augmentation is the largest single improvement in the bag of tricks.",
+  "note": "That was a ResNet-9. Does TTA matter as much on airbench?",
+  "knob": "tta_level",
+  "expected": "confirmed",
+  "evidence": "Page part 8: flip TTA lifted ResNet-9 at 13 epochs from about 94.1% to 94.6%; airbench Table 4 agrees on airbench94 (+0.76).",
+  "direct": false
+ },
+ {
+  "id": "tta_free",
+  "paper": "Page 2019, How to Train Your ResNet 8: Bag of Tricks",
+  "text": "Test-time augmentation improves accuracy at no extra training cost.",
+  "note": null,
+  "knob": "tta_level",
+  "expected": "confirmed",
+  "evidence": "Page part 8 (ResNet-9, short schedule); airbench Table 4 (+0.76 on airbench94).",
+  "direct": false
+ },
+ {
+  "id": "tta_more_crops",
+  "paper": "Jordan 2024, 94% on CIFAR-10 in 3.29 Seconds (airbench)",
+  "text": "More test-time crops improve accuracy further.",
+  "note": null,
+  "knob": "tta_level",
+  "expected": "confirmed",
+  "evidence": "airbench Sec 3.5 states more crops help; the mirror-only vs mirror+translate gap itself is not reported.",
+  "direct": false
+ },
+ {
+  "id": "flip_vs_none",
+  "paper": "Jordan 2024, 94% on CIFAR-10 in 3.29 Seconds (airbench)",
+  "text": "Random horizontal flipping improves accuracy over no flipping.",
+  "note": null,
+  "knob": "flip",
+  "expected": "confirmed",
+  "evidence": "airbench Table 6 (airbench94, 10 epochs, n=400 runs, CI about ±0.014 pts): with TTA, none 93.41 vs alternating 94.02 (+0.61); random vs none +0.54.",
+  "direct": true
+ },
+ {
+  "id": "flip_with_tta",
+  "paper": "Jordan 2024, 94% on CIFAR-10 in 3.29 Seconds (airbench)",
+  "text": "Flip augmentation still helps when the evaluation already uses mirror test-time augmentation.",
+  "note": "Mirror TTA already averages over flips. Is training-time flipping redundant?",
+  "knob": "flip",
+  "expected": "confirmed",
+  "evidence": "airbench Table 6 (airbench94, 10 epochs, n=400 runs, CI about ±0.014 pts): TTA on, no flip 93.41 vs alternating 94.02.",
+  "direct": true
+ },
+ {
+  "id": "flip_heavy_crop",
+  "paper": "Jordan 2024, 94% on CIFAR-10 in 3.29 Seconds (airbench)",
+  "text": "With heavy random-resized cropping, horizontal flipping has no significant effect.",
+  "note": "Our crops are tiny, does this transfer?",
+  "knob": "flip",
+  "expected": "refuted",
+  "evidence": "That holds for ImageNet ResNet-18 with heavy RRC (airbench Table 3); on CIFAR-10 with 2px translation, airbench Table 6 (airbench94, 10 epochs, n=400 runs, CI about ±0.014 pts) shows removing flip costs 0.61 pts.",
+  "direct": true
+ },
+ {
+  "id": "altflip_vs_random",
+  "paper": "Jordan 2024, 94% on CIFAR-10 in 3.29 Seconds (airbench)",
+  "text": "Alternating flip beats random flip.",
+  "note": null,
+  "knob": "flip",
+  "expected": "confirmed",
+  "evidence": "airbench Table 6 (airbench94, 10 epochs, n=400 runs, CI about ±0.014 pts): TTA on, random 93.95 vs alternating 94.02 (+0.07, significant at n=400). Table 1: 93.92 vs 94.01.",
+  "direct": true
+ },
+ {
+  "id": "altflip_everywhere",
+  "paper": "Jordan 2024, 94% on CIFAR-10 in 3.29 Seconds (airbench)",
+  "text": "Alternating flip helps in every setting where flipping helps at all.",
+  "note": null,
+  "knob": "flip",
+  "expected": "confirmed",
+  "evidence": "airbench Sec 3.6 and airbench Table 6 (airbench94, 10 epochs, n=400 runs, CI about ±0.014 pts): alternating beats random in every row.",
+  "direct": true
+ },
+ {
+  "id": "altflip_with_tta",
+  "paper": "Jordan 2024, 94% on CIFAR-10 in 3.29 Seconds (airbench)",
+  "text": "The alternating-flip advantage persists with test-time augmentation, though it shrinks.",
+  "note": null,
+  "knob": "flip",
+  "expected": "confirmed",
+  "evidence": "airbench Table 6 (airbench94, 10 epochs, n=400 runs, CI about ±0.014 pts): +0.18 without TTA, +0.07 with TTA; Table 2 effective speedup 5.3% with TTA at 10 epochs.",
+  "direct": true
+ },
+ {
+  "id": "cutout_16",
+  "paper": "DeVries & Taylor 2017, Improved Regularization with Cutout",
+  "text": "Cutout with a 16x16 patch improves CIFAR-10 accuracy.",
+  "note": "200 epochs in the paper. Does it hold at ~10?",
+  "knob": "cutout",
+  "expected": "refuted",
+  "evidence": "DeVries Table 1 is at 200 epochs. At 10 epochs airbench Table 6 (airbench94, 10 epochs, n=400 runs, CI about ±0.014 pts): cutout drops airbench94 from 94.02 to 92.81 (-1.21).",
+  "direct": true
+ },
+ {
+  "id": "cutout_with_aug",
+  "paper": "DeVries & Taylor 2017, Improved Regularization with Cutout",
+  "text": "Cutout improves accuracy even on top of standard flip and crop augmentation.",
+  "note": null,
+  "knob": "cutout",
+  "expected": "refuted",
+  "evidence": "DeVries Table 1 (C10+, 200 epochs) vs airbench Table 6 (airbench94, 10 epochs, n=400 runs, CI about ±0.014 pts) at 10 epochs: -1.21 with TTA, -1.14 without.",
+  "direct": true
+ },
+ {
+  "id": "cutout_hurts_short",
+  "paper": "Page 2019, How to Train Your ResNet 8: Bag of Tricks",
+  "text": "Cutout gets in the way on very short schedules.",
+  "note": null,
+  "knob": "cutout",
+  "expected": "confirmed",
+  "evidence": "Page part 8 removed cutout to reach 10 epochs; airbench Table 6 (airbench94, 10 epochs, n=400 runs, CI about ±0.014 pts): cutout costs 1.21 pts at 10 epochs and only helps by 40-80 epochs.",
+  "direct": true
+ },
+ {
+  "id": "cutout_grows",
+  "paper": "Jordan 2024, 94% on CIFAR-10 in 3.29 Seconds (airbench)",
+  "text": "Cutout's benefit grows with training length and is negative at 10 epochs.",
+  "note": null,
+  "knob": "cutout",
+  "expected": "confirmed",
+  "evidence": "airbench Table 6 (airbench94, 10 epochs, n=400 runs, CI about ±0.014 pts): cutout -1.21 at 10 epochs, -0.49 at 20, +0.08 at 40, +0.37 at 80.",
+  "direct": true
+ },
+ {
+  "id": "cutout_8",
+  "paper": "Page 2019, How to Train Your ResNet 8: Bag of Tricks",
+  "text": "8x8 cutout improves accuracy.",
+  "note": "He trained 24 epochs. We train 10.",
+  "knob": "cutout",
+  "expected": "refuted",
+  "evidence": "Page used 8x8 cutout at 24 epochs and removed it to reach 10; airbench Table 6 (airbench94, 10 epochs, n=400 runs, CI about ±0.014 pts) shows cutout hurting at 10 epochs (patch size not stated).",
+  "direct": false
+ },
+ {
+  "id": "cutout_12",
+  "paper": "Jordan 2024, 94% on CIFAR-10 in 3.29 Seconds (airbench)",
+  "text": "12px cutout improves accuracy (it is part of airbench96).",
+  "note": "airbench96 trains much longer than airbench94.",
+  "knob": "cutout",
+  "expected": "refuted",
+  "evidence": "airbench Table 5: +0.44 for airbench96 at about 40 epochs; at 10 epochs airbench Table 6 (airbench94, 10 epochs, n=400 runs, CI about ±0.014 pts) shows cutout hurting (patch size not stated).",
+  "direct": false
+ },
+ {
+  "id": "cutout_tta_off",
+  "paper": "Jordan 2024, 94% on CIFAR-10 in 3.29 Seconds (airbench)",
+  "text": "Cutout costs accuracy at 10 epochs with or without test-time augmentation.",
+  "note": null,
+  "knob": "cutout",
+  "expected": "confirmed",
+  "evidence": "airbench Table 6 (airbench94, 10 epochs, n=400 runs, CI about ±0.014 pts): -1.14 without TTA and -1.21 with TTA at 10 epochs.",
+  "direct": true
+ },
+ {
+  "id": "mixup_alpha1",
+  "paper": "Zhang et al. 2018, mixup: Beyond Empirical Risk Minimization",
+  "text": "mixup (alpha = 1) significantly improves CIFAR-10 accuracy over ERM.",
+  "note": "200 epochs here. Does it hold at 10?",
+  "knob": "mixup_alpha",
+  "expected": "refuted",
+  "evidence": "mixup Sec 3.2: 1.1-1.4 pts lower error at 200 epochs. No short-schedule study; Bag of Tricks Sec 5.5 trains mixup longer because mixed examples converge slower.",
+  "direct": false
+ },
+ {
+  "id": "mixup_alpha02",
+  "paper": "He et al. 2019, Bag of Tricks for Image Classification",
+  "text": "mixup with alpha = 0.2 improves accuracy.",
+  "note": null,
+  "knob": "mixup_alpha",
+  "expected": "refuted",
+  "evidence": "Bag of Tricks Table 6: +0.37 to +0.84 top-1 on ImageNet, with training extended from 120 to 200 epochs for mixup (Sec 5.5). Not measured at short schedules.",
+  "direct": false
+ },
+ {
+  "id": "mixup_needs_longer",
+  "paper": "He et al. 2019, Bag of Tricks for Image Classification",
+  "text": "mixup needs longer training to pay off: mixed examples take longer to converge.",
+  "note": "So at our 10 epochs it should cost accuracy?",
+  "knob": "mixup_alpha",
+  "expected": "confirmed",
+  "evidence": "Bag of Tricks Sec 5.5 (ImageNet): mixup runs were extended from 120 to 200 epochs for this reason.",
+  "direct": false
+ },
+ {
+  "id": "mixup_same_speed",
+  "paper": "Zhang et al. 2018, mixup: Beyond Empirical Risk Minimization",
+  "text": "ERM and mixup converge to their best test error at a similar speed.",
+  "note": "If true, mixup should not hurt even at 10 epochs.",
+  "knob": "mixup_alpha",
+  "expected": "refuted",
+  "evidence": "mixup Sec 3.2 claims similar convergence at 200 epochs; Bag of Tricks Sec 5.5 says mixup needs longer training. No direct short-schedule measurement.",
+  "direct": false
+ },
+ {
+  "id": "mixup_architectures",
+  "paper": "Zhang et al. 2018, mixup: Beyond Empirical Risk Minimization",
+  "text": "mixup's gain holds across architectures (PreAct ResNet-18, WRN-28-10, DenseNet-190).",
+  "note": "What about a small CNN trained for 10 epochs?",
+  "knob": "mixup_alpha",
+  "expected": "refuted",
+  "evidence": "mixup Sec 3.2, all at 200 epochs; extrapolation to a 10-epoch run rests on Bag of Tricks Sec 5.5.",
+  "direct": false
+ },
+ {
+  "id": "dirac_speeds",
+  "paper": "Jordan 2024, 94% on CIFAR-10 in 3.29 Seconds (airbench)",
+  "text": "Identity (dirac) initialization of the convolutions speeds up training.",
+  "note": null,
+  "knob": "dirac_init",
+  "expected": "confirmed",
+  "evidence": "airbench Sec 5.1: removing it from airbench94 raises epochs-to-94% from 9.9 to 12.8, so at a fixed 9.9 epochs accuracy drops.",
+  "direct": true
+ },
+ {
+  "id": "dirac_remove",
+  "paper": "Jordan 2024, 94% on CIFAR-10 in 3.29 Seconds (airbench)",
+  "text": "Removing identity initialization from airbench94 costs about three epochs of training.",
+  "note": null,
+  "knob": "dirac_init",
+  "expected": "confirmed",
+  "evidence": "airbench Sec 5.1 and Fig 4: 9.9 to 12.8 epochs-to-94%.",
+  "direct": true
+ },
+ {
+  "id": "dirac_with_whitening",
+  "paper": "Jordan 2024, 94% on CIFAR-10 in 3.29 Seconds (airbench)",
+  "text": "Identity initialization helps even once the whitening layer is in place.",
+  "note": "Does identity init still matter once whitening is in?",
+  "knob": "dirac_init",
+  "expected": "confirmed",
+  "evidence": "airbench Sec 3.3: 21 to 18 epochs on the whitened baseline; Sec 5.1: removal from final airbench94 costs 2.9 epochs.",
+  "direct": true
+ },
+ {
+  "id": "whiten_most_impactful",
+  "paper": "Jordan 2024, 94% on CIFAR-10 in 3.29 Seconds (airbench)",
+  "text": "The frozen patch-whitening first layer is the single most impactful feature.",
+  "note": null,
+  "knob": "whiten",
+  "expected": "confirmed",
+  "evidence": "airbench Sec 3.2: epochs-to-94% from 45 to 21, measured on the untricked baseline, not as an ablation of airbench94.",
+  "direct": false
+ },
+ {
+  "id": "whiten_page",
+  "paper": "Page 2019, How to Train Your ResNet 8: Bag of Tricks",
+  "text": "Whitening the first layer raises accuracy.",
+  "note": null,
+  "knob": "whiten",
+  "expected": "confirmed",
+  "evidence": "Page part 8: 17-epoch ResNet-9 accuracy from 94.1% to 94.4%.",
+  "direct": false
+ },
+ {
+  "id": "whiten_bn",
+  "paper": "Jordan 2024, 94% on CIFAR-10 in 3.29 Seconds (airbench)",
+  "text": "A patch-whitening first layer still helps in a network that already uses batch norm.",
+  "note": "Isn't whitening redundant with batch norm?",
+  "knob": "whiten",
+  "expected": "confirmed",
+  "evidence": "airbench Sec 3.2 (network uses batch norm throughout); Page part 8 (ResNet-9 with batch norm).",
+  "direct": false
+ },
+ {
+  "id": "whiten_speedup",
+  "paper": "Jordan 2024, 94% on CIFAR-10 in 3.29 Seconds (airbench)",
+  "text": "Patch whitening more than halves the epochs needed to reach 94%.",
+  "note": null,
+  "knob": "whiten",
+  "expected": "confirmed",
+  "evidence": "airbench Sec 3.2: 45 to 21 epochs-to-94% on the untricked baseline.",
+  "direct": false
+ },
+ {
+  "id": "ls_inception",
+  "paper": "Szegedy et al. 2016, Rethinking the Inception Architecture",
+  "text": "Label smoothing (epsilon 0.1) improves accuracy by about 0.2 points.",
+  "note": null,
+  "knob": "label_smoothing",
+  "expected": "confirmed",
+  "evidence": "Inception-v3 Sec 7 (ImageNet). On CIFAR-10 short schedules Page part 8 reports +0.1 at 24 epochs; airbench keeps 0.2 but does not ablate it.",
+  "direct": false
+ },
+ {
+  "id": "ls_page",
+  "paper": "Page 2019, How to Train Your ResNet 8: Bag of Tricks",
+  "text": "Label smoothing of 0.2 improves accuracy on short schedules.",
+  "note": "Is the gain big enough to see in 5 seeds?",
+  "knob": "label_smoothing",
+  "expected": "confirmed",
+  "evidence": "Page part 8: 94.1 to 94.2% at 24 epochs (ResNet-9, 50 runs).",
+  "direct": false
+ },
+ {
+  "id": "ls_bot",
+  "paper": "He et al. 2019, Bag of Tricks for Image Classification",
+  "text": "Label smoothing improves top-1 accuracy.",
+  "note": null,
+  "knob": "label_smoothing",
+  "expected": "confirmed",
+  "evidence": "Bag of Tricks Table 6: +0.10 to +0.40 on ImageNet; Page part 8 +0.1 on CIFAR-10 at 24 epochs.",
+  "direct": false
+ },
+ {
+  "id": "ls_regularizer",
+  "paper": "Szegedy et al. 2016, Rethinking the Inception Architecture",
+  "text": "Label smoothing regularizes the classifier by discouraging overconfident logits, improving generalization.",
+  "note": null,
+  "knob": "label_smoothing",
+  "expected": "confirmed",
+  "evidence": "Inception-v3 Sec 7 (+0.2 ImageNet); Page part 8 (+0.1 CIFAR-10, 24 epochs).",
+  "direct": false
+ },
+ {
+  "id": "ls_insensitive",
+  "paper": "Page 2019, How to Train Your ResNet 8: Bag of Tricks",
+  "text": "Results are not very sensitive to the exact label smoothing value.",
+  "note": "Would 0.1 do just as well as 0.2?",
+  "knob": "label_smoothing",
+  "expected": "confirmed",
+  "evidence": "Page part 8 says 0.2 was roughly hand-tuned and a range of values works about as well.",
+  "direct": false
+ },
+ {
+  "id": "translate_crop",
+  "paper": "DeVries & Taylor 2017, Improved Regularization with Cutout",
+  "text": "Random-crop translation augmentation substantially improves CIFAR-10 accuracy.",
+  "note": null,
+  "knob": "translate",
+  "expected": "confirmed",
+  "evidence": "Cutout Table 1: ResNet-18 error 10.63% (no standard augmentation) vs 4.72% (flip and crop), 200 epochs; airbench and Page both keep translation in their 10-epoch recipes.",
+  "direct": false
+ },
+ {
+  "id": "translate_2px",
+  "paper": "Jordan 2024, 94% on CIFAR-10 in 3.29 Seconds (airbench)",
+  "text": "Even a 2px random translation is part of what gets airbench94 to 94%.",
+  "note": "Is a 2px shift really doing anything?",
+  "knob": "translate",
+  "expected": "confirmed",
+  "evidence": "airbench Sec 3.1 keeps 2px reflect-padded translation; not ablated in the paper.",
+  "direct": false
+ },
+ {
+  "id": "lr_lower_airbench95",
+  "paper": "Jordan 2024, 94% on CIFAR-10 in 3.29 Seconds (airbench)",
+  "text": "A lower learning rate (0.87x, as in airbench95) trains better.",
+  "note": "airbench95 trains longer than we do.",
+  "knob": "lr_scale",
+  "expected": "refuted",
+  "evidence": "Inference: airbench95 lowers the learning rate for its longer schedule; airbench94's 1.0x was tuned for 10 epochs. The paper reports no learning-rate sweep.",
+  "direct": false
+ },
+ {
+  "id": "lr_higher_short",
+  "paper": "Page 2019, How to Train Your ResNet 8: Bag of Tricks",
+  "text": "Raising the learning rate by 50% helps when training gets shorter.",
+  "note": "Our learning rate is already tuned for this length.",
+  "knob": "lr_scale",
+  "expected": "refuted",
+  "evidence": "Inference: Page part 8 raised the max LR 50% on ResNet-9 at 18 epochs; airbench94's rate was already tuned for 10 epochs. No published sweep on airbench94.",
+  "direct": false
+ }
+]

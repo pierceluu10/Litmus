@@ -1,0 +1,50 @@
+name: Claim benchmark
+
+# Live: OpenAI drafts each experiment and Modal trains it, so this runs only when the agent path changes or on demand.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - backend/litmus/prompts/**
+      - backend/litmus/engine/agent.py
+      - backend/litmus/grader.py
+      - backend/litmus/benchmark.py
+      - backend/litmus/experiments/**
+      - backend/benchmark/**
+
+concurrency:
+  group: benchmark-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  benchmark:
+    # Fork PRs get no secrets.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --no-dev
+      # The (config, seed) result cache: a config trained once is never trained again until the trainer changes.
+      - uses: actions/cache@v4
+        with:
+          path: backend/data/litmus.sqlite
+          key: results-${{ hashFiles('backend/litmus/experiments/**') }}-${{ github.run_id }}
+          restore-keys: results-${{ hashFiles('backend/litmus/experiments/**') }}-
+      - run: uv run litmus benchmark --out benchmark-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark-report
+          path: backend/benchmark-report.json
