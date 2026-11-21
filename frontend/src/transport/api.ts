@@ -1,6 +1,6 @@
 import type { Abstract, ChatTurn, Claim, Document, HighlightResult, ImportStatus, LitmusEvent, Provenance, Selection, ReadingItem, VerdictHighlight } from '../types'
 
-export type Health = { ok: boolean; modal_warm: boolean; papiers_ok: boolean; openai_ok: boolean }
+export type Health = { ok: boolean; modal_warm: boolean; papiers_ok: boolean; llm_ok: boolean }
 export const DEFAULT_GOAL = 'Which of the training tricks I highlighted hold for a ~10-epoch CIFAR-10 run?'
 export type ConnState = 'connecting' | 'live' | 'reconnecting' | 'closed'
 // The stages the backend reads Papiers in, in order (GET /api/library/stream).

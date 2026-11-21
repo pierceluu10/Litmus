@@ -59,7 +59,7 @@ All JSON is snake_case. Timestamps are ISO 8601 UTC strings. IDs are stable stri
 
 | Method | Path | Body | Returns |
 |---|---|---|---|
-| GET | `/api/health` | | `{ok, modal_warm, papiers_ok, openai_ok}` |
+| GET | `/api/health` | | `{ok, modal_warm, papiers_ok, llm_ok}` |
 | POST | `/api/warmup` | | `{ok}` (warms Modal container) |
 | GET | `/api/library` | | `{documents: Document[], claims: Claim[]}` ranked, with provenance |
 | GET | `/api/library/stream` | | `text/event-stream`: `{stage: "papers"\|"highlights"\|"notes"\|"summaries"}` as each stage starts, then `{stage: "done", documents, claims}` or `{stage: "error", message}` |

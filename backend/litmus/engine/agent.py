@@ -371,7 +371,7 @@ async def _hits_for(state: SessionState, s: Star) -> list[Provenance]:
 
 
 async def chat(state: SessionState, s: Star, question: str, history: list[ChatTurn]) -> tuple[str, list[Provenance]]:
-    """One turn of the human's chat about a star. Stable context first, then the conversation, so OpenAI's prompt
+    """One turn of the human's chat about a star. Stable context first, then the conversation, so the model's prompt
     cache serves the shared prefix on every later turn."""
     compared = ops.star(state, s.parent_id) if s.parent_id else None
     hits = await _hits_for(state, s)

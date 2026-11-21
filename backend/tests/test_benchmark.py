@@ -39,7 +39,7 @@ async def fake_structured(prompt_name, schema, **values):
     assert prompt_name == "propose"
     claim_id = values["claims"][0]["id"]
     if claim_id == "llm_down":
-        raise LLMError("propose: OpenAI API error: 503")
+        raise LLMError("propose: Anthropic API error: 503")
     predicted, changes = DRAFTS[claim_id]
     return agent.ProposalSet(thinking="", proposals=[agent.ProposalDraft(
         title=claim_id, hypothesis=claim_id, predicted=predicted, parent_star_id="S0",

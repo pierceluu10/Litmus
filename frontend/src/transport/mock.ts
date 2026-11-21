@@ -22,7 +22,7 @@ const offline = (what: string, e: Error) => console.warn(`${what}: the backend i
 
 export const mockApi: Api = {
   mock: true,
-  health: () => wait({ ok: true, modal_warm: true, papiers_ok: true, openai_ok: true }),
+  health: () => wait({ ok: true, modal_warm: true, papiers_ok: true, llm_ok: true }),
   warmup: () => wait(undefined),
   importLibrary: async (lib) => { library = lib },
   // the practice backend has no Papiers to ask: any well-formed token connects, and the library is the recorded snapshot

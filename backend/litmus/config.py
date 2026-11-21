@@ -17,13 +17,11 @@ load_dotenv(BACKEND_DIR / ".env")
 load_dotenv(REPO_DIR / ".env")
 
 DEFAULT_BUDGET_GPU_SECONDS = 1800.0
+DEFAULT_MODEL = "claude-opus-5-5"
 
 
-def openai_model() -> str:
-    model = os.environ.get("OPENAI_MODEL") or os.environ.get("OPENAI_MODEL_NAME")
-    if not model:
-        raise RuntimeError("Set OPENAI_MODEL in .env")
-    return model
+def llm_model() -> str:
+    return os.environ.get("ANTHROPIC_MODEL") or DEFAULT_MODEL
 
 
 def budget_gpu_seconds() -> float:
