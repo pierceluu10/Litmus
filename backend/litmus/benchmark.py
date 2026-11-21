@@ -24,7 +24,7 @@ from litmus.models import Claim, Provenance, RunResult, SessionState, Star, appl
 
 CLAIMS_PATH = BACKEND_DIR / "benchmark" / "claims.json"
 CONCURRENCY = 8  # claims in flight at once: each holds one LLM call or one Modal container
-MIN_MATCH_RATE = 0.75  # CI fails below this
+MIN_MATCH_RATE = 0.85  # CI fails below this; first Claude Opus 5.5 run (2026-11-21) scored 35/40 = 0.875
 GOAL = "Test whether this claim from the literature holds on our testbed."
 INSTRUCTION = "Propose exactly one experiment: the most direct test of the claim, as the paper states it."
 
