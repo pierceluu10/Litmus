@@ -10,10 +10,10 @@ import uuid
 from datetime import datetime
 
 from litmus import store
-from litmus.config import SHARED_DIR
+from litmus.config import BACKEND_DIR
 from litmus.models import Event, SessionState, now_iso
 
-DEMO_PATH = SHARED_DIR / "demo-session.json"
+DEMO_PATH = BACKEND_DIR / "demo-session.json"
 MAX_GAP_SECONDS = 1.5  # long GPU waits are compressed so a 5-minute session replays in about 2
 PROGRESS_GAP_SECONDS = 0.02
 
@@ -25,7 +25,7 @@ class ReplayError(RuntimeError):
 
 
 def record(session_id: str, path=None) -> dict:
-    """Write a finished session's snapshot and full event log to shared/demo-session.json."""
+    """Write a finished session's snapshot and full event log to backend/demo-session.json."""
     path = path or DEMO_PATH
     state = store.get(session_id)
     events = store.events_after(session_id, 0)

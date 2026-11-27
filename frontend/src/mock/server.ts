@@ -6,7 +6,7 @@ import { claims, P } from './library'
 import { BASE } from '../transport/real'
 import { DEMO_ONLY } from '../transport/api'
 
-// In-browser stand-in for the backend: same events as shared/contract.md, numbers from the calibrated simulator.
+// In-browser stand-in for the backend: same events as the real backend, numbers from the calibrated simulator.
 // Same shape as the real engine: the human picks where to start, each agent offers its own next steps when its verdict
 // lands ("Where should I proceed?"), and Litmus plans from the best star only when no agent has an open option.
 

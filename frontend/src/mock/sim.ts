@@ -1,7 +1,7 @@
 import type { Grade, Knobs, Predicted, RunResult } from '../types'
 
 // Simulated airbench94 for the in-browser backend. Effects are calibrated from the real recorded session
-// (shared/demo-session.json, Modal A100 runs, 2026-10-17); everything else follows backend/litmus/grader.py.
+// (backend/demo-session.json, Modal A100 runs, 2026-10-17); everything else follows backend/litmus/grader.py.
 
 export const BASELINE_KNOBS: Knobs = { label_smoothing: 0.2, epochs: 9.9, tta_level: 2, flip: 'alternating', mixup_alpha: 0, cutout: 0, lr_scale: 1, whiten: true, dirac_init: true, translate: 2 }
 export const BASELINE_ACC = 0.9401

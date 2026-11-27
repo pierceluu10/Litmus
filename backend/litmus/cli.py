@@ -108,7 +108,7 @@ def main() -> None:
     library.add_argument("--refresh", action="store_true", help="re-read Papiers (otherwise use the cache)")
     serve = commands.add_parser("serve", help="start the API on http://localhost:8000")
     serve.add_argument("--port", type=int, default=8000)
-    record = commands.add_parser("record-demo", help="save a finished session to shared/demo-session.json")
+    record = commands.add_parser("record-demo", help="save a finished session to backend/demo-session.json")
     record.add_argument("session_id")
     run = commands.add_parser("run", help="headless end-to-end session; prints the tree")
     run.add_argument("--auto", action="store_true", help="the agent makes every choice itself")

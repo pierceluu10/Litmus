@@ -41,7 +41,7 @@ React + three.js ◀──WebSocket── FastAPI ◀── LangGraph engine ┴
   checkpoints let a restarted server resume every session exactly where it was.
 - **Fair comparisons.** Every child is graded against its parent re-run on the same seeds, and training length is fixed
   for every experiment, so results compare directly. Borderline results get five more seeds automatically.
-- **Grounded reasoning.** Claude structured outputs power Litmus's chat, each agent's next steps, the suggested
+- **Grounded reasoning.** Structured outputs from Claude or OpenAI power Litmus's chat, each agent's next steps, the suggested
   questions and the abstract. Citations to anything the model was not given are stripped.
 - **Cheap reruns.** Results are cached by configuration and seed, so a repeated run costs nothing.
 
@@ -51,7 +51,7 @@ React + three.js ◀──WebSocket── FastAPI ◀── LangGraph engine ┴
 |---|---|
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS v4, three.js (react-three-fiber, drei), Motion, zustand, d3 |
 | Backend | Python 3.12, FastAPI, Uvicorn, Pydantic, LangGraph with SQLite checkpoints, SQLite |
-| AI | Claude API (Claude Opus 5.5, structured outputs) |
+| AI | Claude API or OpenAI API (structured outputs) |
 | Compute | Modal (A100), PyTorch, [airbench94](https://github.com/KellerJordan/cifar10-airbench) on CIFAR-10 |
 | Research data | Papiers CLI, arXiv API |
 | Statistics | SciPy |
@@ -62,15 +62,18 @@ React + three.js ◀──WebSocket── FastAPI ◀── LangGraph engine ┴
 
 - Node.js 22+ and npm
 - Python 3.12 with [uv](https://docs.astral.sh/uv/)
-- For live runs: an Anthropic API key, a [Modal](https://modal.com) account (`uv run modal setup`), and the Papiers CLI
+- For live runs: an Anthropic or OpenAI API key, a [Modal](https://modal.com) account (`uv run modal setup`), and the Papiers CLI
   (`npm install -g papiers`, then `papiers auth login`)
 
 ### Run
 
 ```bash
-cp .env.example backend/.env   # add ANTHROPIC_API_KEY (and PAPIERS_TOKEN if you have not logged in)
+cp .env.example backend/.env   # add your API key (and PAPIERS_TOKEN if you have not logged in)
 ./dev.sh                       # backend on :8000, frontend on http://localhost:5173
 ```
+
+Litmus works with either Claude or OpenAI. It uses Claude by default; set `LLM_PROVIDER=openai` and `OPENAI_API_KEY`
+to use OpenAI instead.
 
 The first live run needs the trainer deployed once: `cd backend && uv run modal deploy litmus/modal_app.py`.
 
@@ -93,7 +96,7 @@ benchmark runs each claim through the real agent path (Litmus drafts the experim
 decides) and scores how often Litmus reaches the published verdict on the claim's own knob.
 
 ```bash
-cd backend && uv run litmus benchmark   # needs ANTHROPIC_API_KEY and Modal; writes benchmark-report.json
+cd backend && uv run litmus benchmark   # needs an API key and Modal; writes benchmark-report.json
 ```
 
 GitHub Actions runs it on PRs that touch prompts, the agent, the grader or the trainer, and on demand

@@ -1,4 +1,4 @@
-"""FastAPI server: REST for snapshots and human actions, WebSocket for the event stream (contract: shared/contract.md)."""
+"""FastAPI server: REST for snapshots and human actions, WebSocket for the event stream."""
 
 import asyncio
 import json

@@ -1,4 +1,4 @@
-"""Pydantic models mirroring shared/contract.md exactly. The contract is the source of truth."""
+"""Pydantic models for the REST API and event stream. The frontend's types.ts mirrors them."""
 
 from datetime import datetime, timezone
 from typing import Any, Literal

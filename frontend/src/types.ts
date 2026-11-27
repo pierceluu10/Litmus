@@ -1,4 +1,4 @@
-// Mirrors shared/contract.md. Snake_case on the wire, kept as-is here.
+// Mirrors backend/litmus/models.py. Snake_case on the wire, kept as-is here.
 export type ProvKind = 'highlight' | 'note' | 'conversation' | 'passage' | 'document' | 'search' | 'human'
 export type Provenance = { kind: ProvKind; id: string; doc_id?: string; doc_title?: string; text: string; papiers_url?: string }
 export type Document = { id: string; title: string; authors: string[]; year?: number; url?: string; highlight_count: number; note_count: number; papiers_url?: string }
