@@ -3,7 +3,7 @@
 Turn the claims you highlighted in research papers into real experiments, run them with parallel agents, and steer
 the research at every step.
 
-Live Demo https://tryoutlitmus.vercel.app/
+Live Demo: https://tryoutlitmus.vercel.app/
 
 ## What it does
 
