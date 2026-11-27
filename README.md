@@ -3,6 +3,8 @@
 Turn the claims you highlighted in research papers into real experiments, run them with parallel agents, and steer
 the research at every step.
 
+Live Demo https://tryoutlitmus.vercel.app/
+
 ## What it does
 
 Papers are full of claims, and checking whether one holds in your own setup means training, rerunning on more seeds and
