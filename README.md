@@ -44,10 +44,6 @@ React + three.js ◀──WebSocket── FastAPI ◀── LangGraph engine ┴
 - **Grounded reasoning.** OpenAI structured outputs power Litmus's chat, each agent's next steps, the suggested
   questions and the abstract. Citations to anything the model was not given are stripped.
 - **Cheap reruns.** Results are cached by configuration and seed, so a repeated run costs nothing.
-- **Demo mode.** A switch on the home page runs the experiments in the browser, simulated and calibrated from a recorded
-  real session, while Litmus still answers with the real model. No GPU time needed.
-
-The REST API and event stream are specified in [`shared/contract.md`](shared/contract.md).
 
 ## Tech stack
 
@@ -78,8 +74,6 @@ cp .env.example backend/.env   # add OPENAI_API_KEY (and PAPIERS_TOKEN if you ha
 
 The first live run needs the trainer deployed once: `cd backend && uv run modal deploy litmus/modal_app.py`.
 
-To try it without keys or a GPU, run only the frontend and turn on **Demo mode** at the top right of the home page:
-
 ```bash
 cd frontend && npm install && npm run dev
 ```
@@ -96,17 +90,4 @@ cd frontend && npm test         # reducer, layout, simulator, grader port
 ```
 backend/    FastAPI app, LangGraph engine, grader, Papiers and arXiv clients, Modal trainer
 frontend/   React app: workspace, 3D scene, in-browser demo backend
-shared/     API and event contract, recorded demo session
-video/      Remotion overlays and captions for the demo video
 ```
-
-Contributor notes, design decisions and the verification log are in [`AGENTS.md`](AGENTS.md).
-
-## Acknowledgements
-
-- [airbench](https://github.com/KellerJordan/cifar10-airbench) by Keller Jordan (MIT; vendored with its license in
-  `backend/litmus/experiments/LICENSE-airbench`)
-- Papiers, whose library and CLI Litmus is built on
-- The papers in the demo library: Jordan, *94% on CIFAR-10 in 3.29 Seconds on a Single GPU*; Szegedy et al.,
-  *Rethinking the Inception Architecture*; Müller, Kornblith and Hinton, *When Does Label Smoothing Help?*; Zhang et al.,
-  *mixup: Beyond Empirical Risk Minimization*; He et al., *Bag of Tricks for Image Classification*
