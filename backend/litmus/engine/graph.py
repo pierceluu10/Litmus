@@ -114,8 +114,9 @@ async def start(es: EngineState) -> dict:
     state.wave = 1
     ops.think(state, f"Starting where you chose: drafting the first test of \"{chosen[0].summary or chosen[0].text[:80]}\"."
               if len(chosen) == 1 else f"Reviewing {len(chosen)} claims: drafting one experiment per claim.")
+    # Drafts don't see each other, so two claims with the same plain test each get their own experiment and verdict.
     drafted = await asyncio.gather(*(_draft_or_report(state, c) for c in chosen))
-    proposals = [p for claim_proposals in drafted for p in claim_proposals]
+    proposals = add_proposals(state, [p for claim_proposals in drafted for p in claim_proposals])
     if proposals:
         ops.dispatch(state, [{"proposal_id": p.id} for p in proposals], "human")  # one dispatch: all join wave 1
     else:
@@ -134,15 +135,22 @@ async def _draft_or_report(state, claim) -> list[Proposal]:
 
 
 async def draft_claim(state, claim) -> list[Proposal]:
-    """Litmus drafts the plain test of one claim from the baseline."""
+    """Litmus drafts the plain test of one claim from the baseline. Not on the session yet: see add_proposals."""
     proposals, _ = await agent.propose(state, [claim], CLAIM_INSTRUCTION, session_config(state.id)["max_waves"], 1)
-    state.proposals.extend(proposals)  # no await since the drafts were validated, so concurrent drafts get unique ids
     return proposals
+
+
+def add_proposals(state, proposals: list[Proposal]) -> list[Proposal]:
+    """Put drafts on the session, numbered after its proposals (concurrent drafts were all numbered from the same count)."""
+    numbered = [p.model_copy(update={"id": f"P{len(state.proposals) + i + 1}"}) for i, p in enumerate(proposals)]
+    state.proposals.extend(numbered)
+    return numbered
 
 
 async def open_claim(state, claim) -> None:
     """A pivot: draft one claim's plain test and run it as a new agent."""
-    ops.dispatch(state, [{"proposal_id": p.id} for p in await draft_claim(state, claim)], "human")
+    proposals = add_proposals(state, await draft_claim(state, claim))
+    ops.dispatch(state, [{"proposal_id": p.id} for p in proposals], "human")
 
 
 async def propose(es: EngineState) -> dict:
