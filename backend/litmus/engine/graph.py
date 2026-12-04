@@ -3,7 +3,8 @@
     intake → baseline → start ⟂ → select → Send(branch) ×N → join → propose → select ⟂ … | abstract → END
     branch (one agent): run → reflect → (run with 5 more seeds) | (ask ⟂ → suggest) | suggest → END
 
-start: the human picks the one claim to begin with ("Where should we start?"); Litmus drafts its plain test.
+start: the human picks the one claim to begin with ("Where should we start?"); Litmus drafts its plain test. A paper
+review starts from every claim of the paper at once: one experiment, one agent per claim, all in wave 1.
 suggest: the agent reads its siblings' results and offers its own next steps ("Where should I proceed?"). The card
 appears as soon as that agent finishes; what the human picks starts with the next generation, at the join.
 propose: Litmus plans only what the agents left uncovered (no open options, or human feedback nobody implemented).
@@ -13,6 +14,7 @@ the human's action first), so every node is safe to re-run after a restart: runs
 decisions are already on the snapshot.
 """
 
+import asyncio
 import logging
 import operator
 from typing import Annotated, TypedDict
@@ -26,6 +28,7 @@ from litmus.experiments.knobs import DEFAULT_SEEDS, EXTRA_SEEDS
 from litmus.experiments.service import estimate_gpu_seconds
 from litmus.library import session_library
 from litmus.llm import LLMError
+from litmus.modal_app import MAX_CONTAINERS
 from litmus.models import Abstract, Proposal, Provenance, QuestionOption, SessionState, Star
 
 log = logging.getLogger(__name__)
@@ -33,6 +36,7 @@ log = logging.getLogger(__name__)
 MAX_WAVES = 3
 MAX_STARS = 12
 MAX_BRANCHES = 4
+MAX_PARALLEL_EXPERIMENTS = MAX_CONTAINERS  # default LangGraph max_concurrency: branches in flight, one GPU each
 CLAIM_INSTRUCTION = ("The human chose this claim to test next. Propose exactly one plain test of the library claim listed, "
                      "as the human's note frames it, with parent_star_id S0.")
 
@@ -108,21 +112,37 @@ async def start(es: EngineState) -> dict:
     chosen = [c for c in claims if c.id in state.start_claim_ids]
     await ops.gate(state.id).wait()
     state.wave = 1
-    ops.think(state, f"Starting where you chose: drafting the first test of \"{chosen[0].summary or chosen[0].text[:80]}\".")
-    try:
-        await open_claim(state, chosen[0])
-    except (agent.ProposalError, LLMError) as error:
-        store.emit(state.id, "error", {"message": f"Could not draft the first tests: {error}"})
+    ops.think(state, f"Starting where you chose: drafting the first test of \"{chosen[0].summary or chosen[0].text[:80]}\"."
+              if len(chosen) == 1 else f"Reviewing {len(chosen)} claims: drafting one experiment per claim.")
+    drafted = await asyncio.gather(*(_draft_or_report(state, c) for c in chosen))
+    proposals = [p for claim_proposals in drafted for p in claim_proposals]
+    if proposals:
+        ops.dispatch(state, [{"proposal_id": p.id} for p in proposals], "human")  # one dispatch: all join wave 1
+    else:
         state.finish_requested = True
         store.save(state)
     return {}
 
 
-async def open_claim(state, claim) -> None:
-    """Litmus drafts the plain test of one claim from the baseline and runs it as a new agent (start and pivots)."""
+async def _draft_or_report(state, claim) -> list[Proposal]:
+    """One claim of the start; if Litmus cannot draft its test, an error event and no proposal, and the others still run."""
+    try:
+        return await draft_claim(state, claim)
+    except (agent.ProposalError, LLMError) as error:
+        store.emit(state.id, "error", {"message": f"Could not draft a test of {claim.id}: {error}"})
+        return []
+
+
+async def draft_claim(state, claim) -> list[Proposal]:
+    """Litmus drafts the plain test of one claim from the baseline."""
     proposals, _ = await agent.propose(state, [claim], CLAIM_INSTRUCTION, session_config(state.id)["max_waves"], 1)
-    state.proposals.extend(proposals)
-    ops.dispatch(state, [{"proposal_id": p.id} for p in proposals], "human")
+    state.proposals.extend(proposals)  # no await since the drafts were validated, so concurrent drafts get unique ids
+    return proposals
+
+
+async def open_claim(state, claim) -> None:
+    """A pivot: draft one claim's plain test and run it as a new agent."""
+    ops.dispatch(state, [{"proposal_id": p.id} for p in await draft_claim(state, claim)], "human")
 
 
 async def propose(es: EngineState) -> dict:

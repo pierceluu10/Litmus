@@ -222,6 +222,26 @@ async def test_session_starts_from_one_claim_and_agents_suggest_their_own_next_s
         await driver.shutdown()
 
 
+@pytest.mark.parametrize("parallel", [2, 3])
+async def test_paper_review_runs_one_experiment_per_claim_at_most_parallel_at_once(engine, parallel):
+    await driver.startup()
+    try:
+        PROPOSE_PROMPTS.clear()
+        state = driver.create_session(None, 1800, auto_mode=True, auto_timeout_seconds=None, max_waves=1,
+                                      start_claim_ids=[c.id for c in CLAIMS], max_parallel_experiments=parallel)
+        state = await wait_for(state.id, lambda s: s.status == "done")
+        experiments = [s for s in state.stars if s.parent_id]
+        print([(s.id, s.title, s.knob_changes, s.status, s.grade and s.grade.verdict) for s in state.stars])
+        assert {(v["claims"][0]["id"], len(v["claims"])) for v in PROPOSE_PROMPTS} == {(c.id, 1) for c in CLAIMS}, \
+            "each claim is drafted on its own"
+        assert sorted(p.id for s in experiments for p in s.provenance) == sorted(c.id for c in CLAIMS)
+        assert all(s.wave == 1 and s.grade for s in experiments)
+        assert ops.peak_experiments(state.id) == parallel  # the baseline trains first; then the cap binds
+        assert state.abstract is not None
+    finally:
+        await driver.shutdown()
+
+
 async def test_pivot_to_an_untested_claim_runs_it_as_a_new_agent(engine):
     await driver.startup()
     try:

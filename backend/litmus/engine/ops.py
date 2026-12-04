@@ -83,6 +83,18 @@ def refresh_status(state: SessionState) -> None:
         emit(state, "session.status", {"status": status})
 
 
+def peak_experiments(session_id: str) -> int:
+    """Most experiments training at the same moment in a session, read back from its event log."""
+    running, peak = set(), 0
+    for event in store.events_after(session_id, 0):
+        if event.type == "experiment.started":
+            running.add(event.payload["star_id"])
+        elif event.type in ("star.graded", "star.failed"):
+            running.discard(event.payload["star_id"])
+        peak = max(peak, len(running))
+    return peak
+
+
 def set_status(state: SessionState, status: str) -> None:
     state.status = status
     emit(state, "session.status", {"status": status})

@@ -9,8 +9,8 @@ import modal
 APP_NAME = "litmus"
 CLASS_NAME = "Trainer"
 DATA_DIR = "/data"
-# Starter plan caps us at 10 concurrent GPUs: 4 branches + shadows fit comfortably under 8.
-MAX_CONTAINERS = 8
+# One experiment per container: a paper review runs up to this many experiments on GPUs at once.
+MAX_CONTAINERS = 20
 # Keep a container warm for 10 minutes after the last call so a demo never pays a cold start twice.
 SCALEDOWN_SECONDS = 600
 TIMEOUT_SECONDS = 1800
