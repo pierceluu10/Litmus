@@ -99,8 +99,19 @@ decides) and scores how often Litmus reaches the published verdict on the claim'
 cd backend && uv run litmus benchmark   # needs an API key and Modal; writes benchmark-report.json
 ```
 
-GitHub Actions runs it on PRs that touch prompts, the agent, the grader or the trainer, and on demand
-(`.github/workflows/benchmark.yml`). It needs repo secrets `ANTHROPIC_API_KEY`, `MODAL_TOKEN_ID` and `MODAL_TOKEN_SECRET`.
+GitHub Actions runs it on every PR and on demand (`.github/workflows/benchmark.yml`), and fails the check below 33 of
+40 claims matching. It needs repo secrets `MODAL_TOKEN_ID`, `MODAL_TOKEN_SECRET` and `ANTHROPIC_API_KEY` (or
+`OPENAI_API_KEY` with the repo variable `LLM_PROVIDER=openai`).
+
+### Paper review
+
+A paper review turns every claim of one benchmark paper into its own experiment and agent, all in the first wave of
+the LangGraph engine, with at most 20 in flight at once (LangGraph `max_concurrency`, `--parallel`), one Modal A100
+each. Modal's plan limit also applies: on the Starter plan 10 GPUs train at once and the rest queue.
+
+```bash
+cd backend && uv run litmus review --paper airbench --fresh   # prints the wall-clock and peak experiments in flight
+```
 
 ## Project structure
 

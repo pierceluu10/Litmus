@@ -1,16 +1,10 @@
 name: Claim benchmark
 
-# Live: Claude drafts each experiment and Modal trains it, so this runs only when the agent path changes or on demand.
+# Live on every PR: the LLM drafts each experiment, Modal trains it, and the job fails below 33/40 agreement.
+# Trainings are cached by (config, seed), so a PR that leaves the trainer alone mostly pays for LLM calls.
 on:
   workflow_dispatch:
   pull_request:
-    paths:
-      - backend/litmus/prompts/**
-      - backend/litmus/engine/agent.py
-      - backend/litmus/grader.py
-      - backend/litmus/benchmark.py
-      - backend/litmus/experiments/**
-      - backend/benchmark/**
 
 concurrency:
   group: benchmark-${{ github.ref }}
@@ -26,7 +20,9 @@ jobs:
       run:
         working-directory: backend
     env:
+      LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'claude' }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
       MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
     steps:

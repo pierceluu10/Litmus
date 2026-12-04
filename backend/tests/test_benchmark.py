@@ -82,7 +82,16 @@ async def test_scores_verdicts_against_expected_and_checks_the_knob(fakes):
     assert (s["claims"], s["errors"]) == (5, 1)
     assert s["match_rate"] == pytest.approx(2 / 5)
     assert s["direct_match_rate"] == pytest.approx(1 / 4) and s["indirect_match_rate"] == 1.0
-    assert s["passed"] is False
+    assert (s["matches"], s["min_matches"], s["passed"]) == (2, 5, False)  # 33/40 of 5 claims rounds up to 5
+
+
+def test_gate_is_33_of_40():
+    rows = [{"match": i < 33, "knob_match": True, "direct": True, "verdict": "confirmed"} for i in range(40)]
+    assert benchmark.summarize(rows)["passed"] is True
+    rows[0]["match"] = False
+    summary = benchmark.summarize(rows)
+    print(summary)
+    assert (summary["matches"], summary["min_matches"], summary["passed"]) == (32, 33, False)
 
 
 async def test_baseline_trains_once_and_shared_configs_hit_the_cache(fakes):
@@ -106,7 +115,7 @@ def test_markdown_lists_every_claim_and_the_threshold():
              "knob_match": False, "error": "boom"}]
     text = benchmark.markdown({"summary": benchmark.summarize(rows), "results": rows})
     print(text)
-    assert "**50%** of 2 claims" in text and "FAIL" in text
+    assert "**1/2** claims match" in text and "threshold 2/2: FAIL" in text
     assert "| ✅ a | refuted | refuted | -1.20 | [-1.30, -1.10] | 5 |" in text
     assert "| ❌ b | refuted | error |" in text
 

@@ -4,6 +4,7 @@
 The LLM only ever reads numbers the grader produced; it never produces them.
 """
 
+import asyncio
 import json
 import logging
 import time
@@ -20,6 +21,9 @@ from litmus.config import llm_model, llm_provider
 PROMPTS_DIR = Path(__file__).resolve().parent / "prompts"
 SDK_RETRIES = 3  # both SDKs retry rate limits, 5xx and connection errors with exponential backoff
 MAX_TOKENS = 16000
+# In-flight LLM calls, separate from GPU parallelism: 20 concurrent Claude calls hit the org's concurrent-request
+# limit (429) on 2026-12-04, while 8 never have.
+MAX_CONCURRENT_CALLS = 8
 FALLBACK_BETA = "server-side-fallback-2026-07-01"  # Claude: on a safety refusal, the API re-runs on a fallback model
 # Effort per prompt. Lookups and plain-language answers think less; planning, grading follow-ups and the abstract keep
 # the model default. Prompts not listed use the default. OpenAI's "none" skips reasoning (measured on gpt-5.6-luna,
@@ -34,6 +38,7 @@ log = logging.getLogger(__name__)
 Schema = TypeVar("Schema", bound=BaseModel)
 API_ERRORS = (anthropic.APIStatusError, anthropic.APIConnectionError, openai.APIError)
 _clients: dict[str, anthropic.AsyncAnthropic | openai.AsyncOpenAI] = {}
+_calls = asyncio.Semaphore(MAX_CONCURRENT_CALLS)
 
 
 class LLMError(RuntimeError):
@@ -92,7 +97,8 @@ async def structured(prompt_name: str, schema: type[Schema], **values) -> Schema
         content = prompt if attempt == 0 else (
             f"{prompt}\n\nYour previous answer was invalid: {last_error}\nReturn a corrected answer.")
         try:
-            parsed = await ask(prompt_name, content, schema)
+            async with _calls:
+                parsed = await ask(prompt_name, content, schema)
             if parsed is None:
                 raise LLMError("model returned no parsed output (refusal or empty)")
             return parsed

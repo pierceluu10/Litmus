@@ -9,7 +9,7 @@ from litmus import library, store
 from litmus.engine import agent, driver, graph, ops
 from litmus.experiments import service
 from litmus.experiments.knobs import BASELINE_KNOBS
-from litmus.models import ChatTurn, Claim, Document, Provenance, Star
+from litmus.models import ChatTurn, Claim, Document, Library, Provenance, Star
 
 
 # ---------------------------------------------------------------- pure logic
@@ -45,6 +45,8 @@ CLAIMS = [
     Claim(id="hl_mix_strong", text="alpha=1 works best", doc_id="doc_m", doc_title="mixup", weight=2, rank=3,
           provenance=[Provenance(kind="highlight", id="hl_mix_strong", doc_id="doc_m", doc_title="mixup", text="alpha 1")]),
 ]
+SAME_TEST = Claim(id="hl_tta_again", text="TTA is worth it", doc_id="doc_a", doc_title="airbench", weight=1, rank=4,
+                  provenance=[Provenance(kind="highlight", id="hl_tta_again", doc_id="doc_a", doc_title="airbench", text="TTA")])
 EFFECTS = {"mixup_alpha": -0.004, "tta_level": -0.008}  # fake ground truth, accuracy fraction per changed knob
 
 
@@ -66,6 +68,8 @@ def draft(title, parent, predicted, claim_ids=(), agenda_ids=(), **changes):
 async def fake_structured(prompt_name, schema, **values):
     if prompt_name == "propose":  # Litmus drafting the first tests from the claims the human chose
         PROPOSE_PROMPTS.append(values)
+        if values["claims"][0]["id"] == SAME_TEST.id:
+            return agent.ProposalSet(thinking="", proposals=[draft("No TTA again", "S0", "hurts", [SAME_TEST.id], tta_level=0)])
         return agent.ProposalSet(thinking="Testing your doubts.", proposals=[
             draft("Bad", "S9", "improves", ["hl_tta"], cutout=4),  # unknown parent: must be dropped
             draft("Mixup", "S0", "improves", ["hl_mixup"], mixup_alpha=0.2),
@@ -218,6 +222,29 @@ async def test_session_starts_from_one_claim_and_agents_suggest_their_own_next_s
         assert [e.seq for e in events] == list(range(1, len(events) + 1))
         assert {"start.chosen", "question.asked", "question.answered", "library.search", "abstract.ready",
                 "papiers.export_ready"} <= {e.type for e in events}
+    finally:
+        await driver.shutdown()
+
+
+@pytest.mark.parametrize("parallel", [2, 3])
+async def test_paper_review_runs_one_experiment_per_claim_at_most_parallel_at_once(engine, parallel):
+    await driver.startup()
+    try:
+        PROPOSE_PROMPTS.clear()
+        claims = CLAIMS + [SAME_TEST]  # its plain test is the same config as hl_tta's: it still gets its own experiment
+        state = driver.create_session(None, 1800, auto_mode=True, auto_timeout_seconds=None, max_waves=1,
+                                      library=Library(documents=[Document(id="doc_a", title="airbench")], claims=claims),
+                                      start_claim_ids=[c.id for c in claims], max_parallel_experiments=parallel)
+        state = await wait_for(state.id, lambda s: s.status == "done")
+        experiments = [s for s in state.stars if s.parent_id]
+        print([(s.id, s.title, s.knob_changes, s.status, s.grade and s.grade.verdict) for s in state.stars])
+        assert {(v["claims"][0]["id"], len(v["claims"])) for v in PROPOSE_PROMPTS} == {(c.id, 1) for c in claims}, \
+            "each claim is drafted on its own"
+        assert sorted(p.id for s in experiments for p in s.provenance) == sorted(c.id for c in claims)
+        assert len({p.id for p in state.proposals}) == len(state.proposals) == len(claims)
+        assert all(s.wave == 1 and s.grade for s in experiments)
+        assert ops.peak_experiments(state.id) == parallel  # the baseline trains first; then the cap binds
+        assert state.abstract is not None
     finally:
         await driver.shutdown()
 

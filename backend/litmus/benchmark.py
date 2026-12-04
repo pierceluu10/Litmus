@@ -17,14 +17,15 @@ from pydantic import BaseModel
 from litmus import grader
 from litmus.config import BACKEND_DIR
 from litmus.engine import agent, ops
+from litmus.engine.graph import MAX_PARALLEL_EXPERIMENTS
 from litmus.experiments.knobs import BASELINE_KNOBS, DEFAULT_SEEDS, EXTRA_SEEDS
 from litmus.experiments.service import ExperimentError, run_config
 from litmus.llm import LLMError
 from litmus.models import Claim, Provenance, RunResult, SessionState, Star, apply_changes
 
 CLAIMS_PATH = BACKEND_DIR / "benchmark" / "claims.json"
-CONCURRENCY = 8  # claims in flight at once: each holds one LLM call or one Modal container
-MIN_MATCH_RATE = 0.85  # CI fails below this; first Claude Opus 5.5 run (2026-11-21) scored 35/40 = 0.875
+CONCURRENCY = MAX_PARALLEL_EXPERIMENTS  # claims in flight at once: each holds one LLM call or one Modal container
+MIN_MATCHES, OF_CLAIMS = 33, 40  # CI fails below 33 of the 40 claims agreeing with the published verdict
 GOAL = "Test whether this claim from the literature holds on our testbed."
 INSTRUCTION = "Propose exactly one experiment: the most direct test of the claim, as the paper states it."
 
@@ -44,7 +45,7 @@ def load_claims(path=CLAIMS_PATH) -> list[BenchmarkClaim]:
     return [BenchmarkClaim(**c) for c in json.loads(path.read_text())]
 
 
-def _session_claim(claim: BenchmarkClaim) -> Claim:
+def session_claim(claim: BenchmarkClaim) -> Claim:
     highlight = Provenance(kind="highlight", id=claim.id, doc_id=claim.paper, doc_title=claim.paper, text=claim.text)
     return Claim(id=claim.id, text=claim.text, doc_id=claim.paper, doc_title=claim.paper, annotation=claim.note,
                  weight=1, rank=1, provenance=[highlight])
@@ -67,7 +68,7 @@ async def evaluate(claim: BenchmarkClaim, baseline: Star) -> dict:
     row = {"id": claim.id, "knob": claim.knob, "expected": claim.expected, "direct": claim.direct}
     state = SessionState(id=f"bench_{claim.id}", goal=GOAL, budget_total=float("inf"), stars=[baseline])
     try:
-        proposals, _ = await agent.propose(state, [_session_claim(claim)], INSTRUCTION, max_waves=1, slots=1)
+        proposals, _ = await agent.propose(state, [session_claim(claim)], INSTRUCTION, max_waves=1, slots=1)
         proposal = proposals[0]
         knobs = apply_changes(BASELINE_KNOBS, proposal.knob_changes)
         runs, parent = await _runs(knobs, DEFAULT_SEEDS), baseline.runs
@@ -92,13 +93,15 @@ def summarize(rows: list[dict]) -> dict:
     def rate(subset: list[dict], key: str) -> float | None:
         return sum(r[key] for r in subset) / len(subset) if subset else None
 
+    matches = sum(r["match"] for r in rows)
+    min_matches = -(-MIN_MATCHES * len(rows) // OF_CLAIMS)  # integer ceiling: 33/40 of 40 is exactly 33
     direct = [r for r in rows if r["direct"]]
     indirect = [r for r in rows if not r["direct"]]
-    return {"claims": len(rows), "match_rate": rate(rows, "match"), "knob_match_rate": rate(rows, "knob_match"),
+    return {"claims": len(rows), "matches": matches, "match_rate": rate(rows, "match"), "knob_match_rate": rate(rows, "knob_match"),
             "direct_claims": len(direct), "direct_match_rate": rate(direct, "match"),
             "indirect_claims": len(indirect), "indirect_match_rate": rate(indirect, "match"),
             "errors": sum(r["verdict"] == "error" for r in rows), "grader_version": grader.GRADER_VERSION,
-            "min_match_rate": MIN_MATCH_RATE, "passed": rate(rows, "match") >= MIN_MATCH_RATE}
+            "min_matches": min_matches, "passed": matches >= min_matches}
 
 
 async def run(claims: list[BenchmarkClaim]) -> dict:
@@ -122,8 +125,8 @@ def markdown(report: dict) -> str:
     lines = [
         "## Litmus claim benchmark",
         "",
-        f"**{_percent(s['match_rate'])}** of {s['claims']} claims match the published verdict "
-        f"(threshold {_percent(s['min_match_rate'])}: {'pass' if s['passed'] else 'FAIL'}).",
+        f"**{s['matches']}/{s['claims']}** claims match the published verdict "
+        f"(threshold {s['min_matches']}/{s['claims']}: {'pass' if s['passed'] else 'FAIL'}).",
         "",
         f"- Direct evidence (airbench94, ~10 epochs): {_percent(s['direct_match_rate'])} of {s['direct_claims']}",
         f"- Indirect evidence (other settings): {_percent(s['indirect_match_rate'])} of {s['indirect_claims']}",

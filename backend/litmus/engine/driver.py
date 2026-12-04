@@ -61,18 +61,27 @@ async def shutdown() -> None:
 
 
 def _thread(session_id: str) -> dict:
-    return {"configurable": {"thread_id": session_id}}
+    # max_concurrency caps the branches LangGraph runs at once, so a wave never asks Modal for more GPUs than that.
+    parallel = store.config(session_id).get("max_parallel_experiments", graph.MAX_PARALLEL_EXPERIMENTS)
+    return {"configurable": {"thread_id": session_id}, "max_concurrency": parallel}
 
 
 # ---------------------------------------------------------------- graph driving
 
 def create_session(goal: str | None, budget: float, auto_mode: bool, auto_timeout_seconds: float | None,
-                   max_waves: int = graph.MAX_WAVES, fresh: bool = False, library: Library | None = None) -> SessionState:
-    state = SessionState(id=f"ses_{uuid.uuid4().hex[:10]}", goal=goal or DEFAULT_GOAL, budget_total=budget, library=library)
+                   max_waves: int = graph.MAX_WAVES, fresh: bool = False, library: Library | None = None,
+                   start_claim_ids: list[str] | None = None,
+                   max_parallel_experiments: int = graph.MAX_PARALLEL_EXPERIMENTS) -> SessionState:
+    """start_claim_ids skips "Where should we start?": every listed claim gets its own experiment (a paper review)."""
+    state = SessionState(id=f"ses_{uuid.uuid4().hex[:10]}", goal=goal or DEFAULT_GOAL, budget_total=budget, library=library,
+                         start_claim_ids=start_claim_ids or [])
     seed_offset = random.randrange(1, FRESH_SEED_BUCKETS) * FRESH_SEED_STRIDE if fresh else 0
     store.create_session(state, {"auto_mode": auto_mode, "auto_timeout_seconds": auto_timeout_seconds,
-                                 "max_waves": max_waves, "seed_offset": seed_offset})
+                                 "max_waves": max_waves, "seed_offset": seed_offset,
+                                 "max_parallel_experiments": max_parallel_experiments})
     store.emit(state.id, "session.started", {"goal": state.goal, "replay": False})
+    if state.start_claim_ids:
+        store.emit(state.id, "start.chosen", {"claim_ids": state.start_claim_ids})
     kick(state.id, first=True)
     return state
 
